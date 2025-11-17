@@ -1,0 +1,20 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Solid background color matching the logo's dark background (#2d3748) -->
+  <rect x="0" y="0" width="100" height="100" fill="#2d3748"/>
+  
+  <g transform="translate(50, 50) rotate(5) translate(-50, -50)">
+    <!-- White keys (Light gray for contrast) -->
+    <rect x="30" y="45" width="8" height="40" fill="#ffffff"/>
+    <rect x="40" y="45" width="8" height="40" fill="#ffffff"/>
+    <rect x="50" y="45" width="8" height="40" fill="#ffffff"/>
+    <rect x="60" y="45" width="8" height="40" fill="#ffffff"/>
+    
+    <!-- Black keys (Accent color: #1e90ff) -->
+    <rect x="37" y="45" width="4" height="25" fill="#1e90ff"/>
+    <rect x="47" y="45" width="4" height="25" fill="#1e90ff"/>
+    <rect x="57" y="45" width="4" height="25" fill="#1e90ff"/>
+    
+    <!-- Waveform line over the keys (Accent color: #1e90ff) -->
+    <polyline points="30,30 40,40 50,25 60,35 70,30" stroke="#1e90ff" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

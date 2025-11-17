@@ -1,0 +1,10 @@
+<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+  <!-- Solid background color matching the logo's dark background (#2d3748) -->
+  <rect x="0" y="0" width="100" height="100" fill="#2d3748"/>
+  
+  <!-- Music Note (Icon color: #1e90ff) -->
+  <path d="M 60 20 L 60 70 A 10 10 0 1 1 50 80 L 50 40 L 80 40 V 20 Z" fill="#1e90ff"/>
+  
+  <!-- Waveform line (Icon color: #1e90ff) -->
+  <polyline points="20,40 30,50 40,30 50,50 60,40" stroke="#1e90ff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

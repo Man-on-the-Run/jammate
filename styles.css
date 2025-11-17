@@ -362,4 +362,50 @@ canvas {
 
 .app-logo img {
     width: 100%;
+    display: block;
+    margin: 0 auto;
+}
+
+.credits{
+    /* display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    place-items: center; */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 30px;
+}
+
+.credits span{
+    font-family: monospace;
+    /* padding-block: 20px 50px; */
+    padding: 20px;
+    text-align: center;
+    display: block;
+}
+
+.credits img{
+    width: 50px;
+    /* border-radius: 100%; */
+    /* display:block; */
+    /* margin-left: 30px; */
+}
+
+.social-media img{
+    width: 20px;
+}
+
+.social-media a{
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 20px;
+    text-decoration: none;
+    color: #333;
+    font-family: monospace;
+    font-size: 12px;
+}
+
+.social-media a:hover{
+    color: #4063b1;
 }

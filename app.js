@@ -591,7 +591,7 @@ loopOnOffBtn.addEventListener('click', function () {
         waveform.appendChild(loopOverlay);
 
         seekingOrPausing = true;
-        if (!webAudioPlayer || !isPlaying) {
+        if (!webAudioPlayer || !isPlaying) { // ... //
             console.log('No webAudioPlayer');
             createWebAudioPlayer();
             webAudioPlayer.loop = true;
