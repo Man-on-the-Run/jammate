@@ -567,8 +567,8 @@ loopOnOffBtn.addEventListener('click', function () {
     if (!isPlaying) {
         console.log('Player is paused or has not started yet.Cannot loop while paused');
 
-        messageDisplay.textContent = 'Player is paused or has not started yet. Cannot interact with the loop while paused.';
-        return;
+        // messageDisplay.textContent = 'Player is paused or has not started yet. Cannot interact with the loop while paused.';
+        // return;
     }
     if (!loopIsOn) {
         loopIsOn = true;
@@ -591,8 +591,21 @@ loopOnOffBtn.addEventListener('click', function () {
         waveform.appendChild(loopOverlay);
 
         seekingOrPausing = true;
-        if (!webAudioPlayer) {
+        if (!webAudioPlayer || !isPlaying) {
             console.log('No webAudioPlayer');
+            createWebAudioPlayer();
+            webAudioPlayer.loop = true;
+            webAudioPlayer.loopStart = currentLoopStartTime;
+            webAudioPlayer.loopEnd = currentLoopEndTime;
+
+            whenPlayerWasPaused = currentLoopStartTime; // ... //
+            webAudioPlayer.start(0, currentLoopStartTime);
+            isPlaying = true;
+            playhead.style.transform = `translateX(${currentLoopStartTime * pixelsPerSecond}px)`; // ... //
+
+
+            timeLoopWasTriggered = studio.currentTime;
+            updatePlayheadID = requestAnimationFrame(updatePlayhead);
             return;
         }
         webAudioPlayer.stop(); // Forcing to restart //
@@ -623,6 +636,7 @@ loopOnOffBtn.addEventListener('click', function () {
         loopOverlay = null;
         if (!webAudioPlayer) {
             console.log('No webAudioPLayer');
+            return;
         }
         webAudioPlayer.loop = false;
         webAudioPlayer.loopStart = 0;
