@@ -26,6 +26,8 @@ const waveContainer = document.getElementById('container');
 const waveform = document.getElementById('waveform');
 const canvas = document.getElementById('canvas');
 
+const bookmarksBar = document.getElementById('bookmarks');
+
 // Control Buttons //
 const playPauseBtn = document.getElementById('playPauseBtn');
 const loopOnOffBtn = document.getElementById('loopOnOff');
@@ -245,6 +247,16 @@ function createWebAudioPlayer() {
     // ...
 }
 
+function addBookmark(e) {
+    const bookmarkPoint = e.offsetX;
+    const bookmark = document.createElement('div');
+    bookmark.className = 'bookmark';
+    bookmark.style.left = bookmarkPoint + 'px';
+    bookmark.contentEditable = true;
+    bookmark.textContent = 'Add a bookmark';
+    bookmarksBar.appendChild(bookmark);
+}
+
 async function prepareSetUp(audioFileURL) {
     const response = await fetch(audioFileURL);
     console.log({ response });
@@ -321,10 +333,12 @@ fileUploadInput.addEventListener('change', function () {
             playPauseBtn.removeEventListener('click', playOrPause);
             stopBtn.removeEventListener('click', stopAndReturn);
             document.removeEventListener('keyup', togglePlayback);
+            bookmarksBar.removeEventListener('dblclick', addBookmark);
         }
         playPauseBtn.addEventListener('click', playOrPause);
         stopBtn.addEventListener('click', stopAndReturn);
         document.addEventListener('keyup', togglePlayback);
+        bookmarksBar.addEventListener('dblclick', addBookmark);
         console.trace('async stuff done!');
     });
 
@@ -352,7 +366,7 @@ function updatePlayhead() {
     playhead.setAttribute('data-songtime', songTime.toFixed(2));
     playheadPosition = songTime * pixelsPerSecond;
 
-    
+
     if (songTime >= currentAudioFile.duration) { // Force the playhead to move to the end //
         // Use the globally stored variable that matches canvas.width
         playhead.style.transform = `translateX(${totalCanvasWidth}px)`;
@@ -426,7 +440,7 @@ function playOrPause() {
             return;
 
         }
-        
+
     }
 
     // --- START/RESUME Logic ---
@@ -448,16 +462,16 @@ function playOrPause() {
         webAudioPlayer.loopEnd = currentLoopEndTime;
         play(0, whenPlayerWasPaused); // Start the new node with the correct offset
     } else {
-    console.log('STARTING FROM SONG TIME: ', whenPlayerWasPaused);
-    // console.log('Song Time: ', songTime);
-    whenPlayerWasStarted = studio.currentTime;
-    console.log('Calculated time in song to start: ', whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted);
-    console.log({ whenPlayerWasStarted });
+        console.log('STARTING FROM SONG TIME: ', whenPlayerWasPaused);
+        // console.log('Song Time: ', songTime);
+        whenPlayerWasStarted = studio.currentTime;
+        console.log('Calculated time in song to start: ', whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted);
+        console.log({ whenPlayerWasStarted });
 
-    // Create a fresh source node
-    webAudioPlayer = null;
-    createWebAudioPlayer(currentAudioFile);
-    play(0, whenPlayerWasPaused); // Start the new node with the correct offset
+        // Create a fresh source node
+        webAudioPlayer = null;
+        createWebAudioPlayer(currentAudioFile);
+        play(0, whenPlayerWasPaused); // Start the new node with the correct offset
     }
 
     console.log('STARTING ON CONTEXT TIME: ', studio.currentTime);
@@ -507,7 +521,10 @@ function play(startTime, offset) {
 }
 
 function togglePlayback(e) {
-    if(e.key === ' ') {
+    if (e.key === ' ') {
+        e.preventDefault();
+        e.stopPropagation();
+        playPauseBtn.focus();
         playPauseBtn.click();
     }
 }
@@ -547,9 +564,9 @@ canvas.addEventListener('click', function (e) {
 
 loopOnOffBtn.addEventListener('click', function () {
     console.log('--- *** Loop ON / OFF Button Clicked *** ---');
-    if(!isPlaying) {
+    if (!isPlaying) {
         console.log('Player is paused or has not started yet.Cannot loop while paused');
-        
+
         messageDisplay.textContent = 'Player is paused or has not started yet. Cannot interact with the loop while paused.';
         return;
     }
@@ -564,7 +581,7 @@ loopOnOffBtn.addEventListener('click', function () {
 
         console.log({ currentLoopStartTime });
         console.log({ currentLoopEndTime });
-        console.log({currentLoopDuration});
+        console.log({ currentLoopDuration });
 
 
         loopOverlay = document.createElement('div');
@@ -574,7 +591,7 @@ loopOnOffBtn.addEventListener('click', function () {
         waveform.appendChild(loopOverlay);
 
         seekingOrPausing = true;
-        if(!webAudioPlayer) {
+        if (!webAudioPlayer) {
             console.log('No webAudioPlayer');
             return;
         }
@@ -604,7 +621,7 @@ loopOnOffBtn.addEventListener('click', function () {
         loop.classList.remove('active');
         loopOverlay.remove();
         loopOverlay = null;
-        if(!webAudioPlayer) {
+        if (!webAudioPlayer) {
             console.log('No webAudioPLayer');
         }
         webAudioPlayer.loop = false;

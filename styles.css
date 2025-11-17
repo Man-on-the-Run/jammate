@@ -155,6 +155,25 @@ input {
     max-width: 100vw;
 }
 
+.bookmarks{
+    width: 100%;
+    /* font-size: large; */
+    height: 20px;
+    /* background-color: grey; */
+    border: 1px solid;
+    position: relative;
+}
+
+.bookmark{
+    position: absolute;
+    bottom: 0;
+    width: fit-content;
+    /* border-inline: 1px solid; */
+    padding-inline: 5px;
+    border-left: 3px solid #cf4f6d;
+    font-family: monospace;
+}
+
 .user-input,
 .controls {
     /* width: 700px; */
