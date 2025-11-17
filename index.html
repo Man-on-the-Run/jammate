@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+   <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0">
+      <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+      <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+      <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+      <link rel="manifest" href="/site.webmanifest">
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.1/css/all.min.css"
+         integrity="sha512-2SwdPD6INVrV/lHTZbO2nodKhrnDdJK9/kg2XD1r9uGqPo1cUbujc+IYdlYdEErWNu69gVcYgdxlmVmzTWnetw=="
+         crossorigin="anonymous" referrerpolicy="no-referrer" />
+      <link rel="stylesheet" href="styles.css">
+      <title>JAM MATE JS</title>
+   </head>
+   <body>
+      <div class="app">
+          <div id="loop-Component" class="loop-component">
+             <div class="scroll-handler">
+                <label for="timelineHandler">Quick Scroll Timeline</label>
+                <input id="timelineHandler" class="timeline-handler" type="range">
+             </div>
+             <div id="timeline" class="timeline">
+                <div id="audio" class="audio" title="Double click anywhere to bring the Loop to your mouse cursor position">
+                   <div id="loop" class="loop" title="Double click the Loop to acivate / deactivate it">
+                      <span class="loop-label">Loop</span>
+                      <div id="leftHandler" class="left-handler handler">L</div>
+                      <div id="middleHandler" class="middle-handler handler">M</div>
+                      <div id="rightHandler" class="right-handler handler">R</div>
+                   </div>
+                   <div id="time" class="time"></div>
+                </div>
+             </div>
+             <div class="move-loop-handler">
+                <input id="moveLoopHandler" class="loop-handler" type="range">
+                <label for="loopHandler">Quick Move Loop</label>
+             </div>
+             <div id="message" class="message"></div>
+          </div>
+          <!-- #loop-Component -->
+          <!-- waveform -->
+          <div id="container" class="container">
+             <div id="waveform" class="waveform">
+                <!-- <div class="bar"></div> -->
+                <canvas id="canvas"></canvas>
+                <div id="playhead" class="playhead" data-songtime="0"></div>
+             </div>
+             <!-- <audio id="audioPlayer" class="waveform" src=""></audio> -->
+          </div>
+          <!-- waveform -->
+          <div class="user-input">
+             <label for="fileUpload">Upload Audio File</label>
+             <input id="fileUpload" type="file" accept=".wav, .mp3">
+             <div id="fileMetadata" class="file-metadata">
+                <div><span class="label">File Name: </span><span id="fileName" class="metadata"></span></div>
+                <div><span class="label">File Extension: </span><span id="fileExtension" class="metadata"></span></div>
+             </div>
+          </div>
+          <!-- .user-input -->
+          <div id="info" class="info">
+             <div>
+                <span>Duration: </span>
+                <span id="durationDisplay" class="info-duration"></span>
+             </div>
+             <div>
+                <span>Remaining Time: </span>
+                <span id="remainingTimeDisplay" class="info-remainingTime"></span>
+             </div>
+          </div>
+          <div class="controls">
+             <button id="playPauseBtn" disabled title="Press the [ Space ] key to Play / Pause"><i
+                class="fa-solid fa-play"></i> / <i class="fa-solid fa-pause"></i></button>
+             <button id="stopBtn" disabled title="Click to Stop and move the Playhead to Time: 00:00"><i
+                class="fa-solid fa-stop"></i> / <i class="fa-solid fa-backward-step"></i></button>
+             <button id="loopOnOff" disabled>Loop On / Off</button>
+             <button id="scrollToPlayhead" disabled>Go to Playhead</button>
+          </div>
+          <div id="loader" class="loader hidden"></div>
+          <div class="app-logo">
+             <img src="jammateLogo.png" alt="Jam Mate App Logo">
+          </div>
+      </div>
+      <!-- .app -->
+      <script src="app.js"></script>
+   </body>
+</html>
