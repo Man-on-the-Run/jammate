@@ -63,6 +63,11 @@ let currentLoopStartTime;
 let currentLoopEndTime;
 let currentLoopDuration;
 
+let currentAudioFileData = {
+    audioFile: null,
+    bookmarks: []
+};
+
 
 // ********** APP DATA (for Canvas) ********** //
 let pixelsPerSecond = 50;
@@ -248,13 +253,56 @@ function createWebAudioPlayer() {
 }
 
 function addBookmark(e) {
+    if (e.target.classList.contains('bookmark')) {
+        // e.target.focus(); // redundant //
+        e.stopPropagation();
+        return;
+    }
     const bookmarkPoint = e.offsetX;
     const bookmark = document.createElement('div');
     bookmark.className = 'bookmark';
     bookmark.style.left = bookmarkPoint + 'px';
     bookmark.contentEditable = true;
     bookmark.textContent = 'Add a bookmark';
+    bookmark.dataset.bookmarkPoint = e.offsetX;
     bookmarksBar.appendChild(bookmark);
+    this.addEventListener('keyup', function (e) {
+        if (e.key === 'Enter') {
+            console.log(e.key);
+            e.preventDefault();
+            document.body.focus();
+            this.blur();
+            e.target.contentEditable = false;
+        }
+        e.stopPropagation();
+        this.addEventListener('beforeinput', function (e) {
+            // Check if the input type is "insertParagraph" (Enter key) or "insertLineBreak" (Shift+Enter)
+            if (['insertParagraph', 'insertLineBreak'].includes(e.inputType)) {
+                e.preventDefault(); // Cancel the event
+                e.stopPropagation(); // Optional: stops the event from propagating to other listeners
+            }
+        });
+        return;
+    });
+    this.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (e.target.className === 'bookmark') {
+            console.log(e.target.dataset.bookmarkPoint);
+            // TODO: Move the playhead to bookmark //
+
+        }
+    });
+    this.addEventListener('blur', function (e) {
+        // if (e.target.className === 'bookmark') {
+            // TODO: Save bookmark(s) //
+            currentAudioFileData.audioFile = fileUploadInput.files[0].name;
+            currentAudioFileData.bookmarks.push({
+                label: e.target.textContent,
+                time: Number(e.target.dataset.bookmarkPoint)
+            });
+            console.log(currentAudioFileData);
+        // }
+    });
 }
 
 async function prepareSetUp(audioFileURL) {
@@ -301,6 +349,8 @@ fileUploadInput.addEventListener('change', function () {
 
     const audioFile = this.files[0];
     console.log({ audioFile });
+
+    // TODO: load bookmarks if any ... //
 
     const fileMetadata = audioFile.name.split('.');
     fileNameDisplay.textContent = fileMetadata[0];
@@ -498,7 +548,7 @@ function stopAndReturn() {
         scrollToPlayheadBtn.click(); //
         playhead.setAttribute('data-songtime', whenPlayerWasPaused.toFixed(2));
         return;
-    }
+    } // TODO: update the remaining time //
     webAudioPlayer.stop();
     seekingOrPausing = true;
     playBtnWasLastClickedOnTime = 0;
@@ -536,6 +586,10 @@ canvas.addEventListener('click', function (e) {
     // TODO: if loopIsOn return //
     if (!currentAudioFile) {
         console.log('No Audio Buffer');
+        return;
+    }
+    if (loopIsOn) {
+        console.log('You clicked on the canvas while loop was active'); // ... 
         return;
     }
     const clickX = e.offsetX;
