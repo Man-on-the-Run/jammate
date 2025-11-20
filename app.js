@@ -57,7 +57,7 @@ let pausedAt = 0; // redundant //
 let seekingOrPausing = false; // Not useful anymore //
 let remainingTime;
 let updatePlayheadID = null;
-let isPlaying = false;
+let isAudioPlaying = false;
 let loopIsOn = false;
 let currentLoopStartTime;
 let currentLoopEndTime;
@@ -247,7 +247,7 @@ function createWebAudioPlayer() {
     webAudioPlayer.buffer = currentAudioFile;
     webAudioPlayer.connect(studio.destination);
     webAudioPlayer.addEventListener('ended', function (e) {
-        console.log(e.type.toUpperCase());
+        console.log('webAudioPlayer fired the event: ', e.type.toUpperCase());
     });
     // ...
 }
@@ -294,13 +294,13 @@ function addBookmark(e) {
     });
     this.addEventListener('blur', function (e) {
         // if (e.target.className === 'bookmark') {
-            // TODO: Save bookmark(s) //
-            currentAudioFileData.audioFile = fileUploadInput.files[0].name;
-            currentAudioFileData.bookmarks.push({
-                label: e.target.textContent,
-                time: Number(e.target.dataset.bookmarkPoint)
-            });
-            console.log(currentAudioFileData);
+        // TODO: Save bookmark(s) //
+        currentAudioFileData.audioFile = fileUploadInput.files[0].name;
+        currentAudioFileData.bookmarks.push({
+            label: e.target.textContent,
+            time: Number(e.target.dataset.bookmarkPoint)
+        });
+        console.log(currentAudioFileData);
         // }
     });
 }
@@ -377,7 +377,7 @@ fileUploadInput.addEventListener('change', function () {
             button.disabled = false;
         });
         createWebAudioPlayer(); // ... //
-        isPlaying = false;
+        isAudioPlaying = false;
         // Event Listeners //
         if (previous) {
             playPauseBtn.removeEventListener('click', playOrPause);
@@ -400,146 +400,213 @@ fileUploadInput.addEventListener('change', function () {
 let playheadPosition = parseInt(getComputedStyle(playhead).left);
 console.log({ playheadPosition });
 let timeLoopWasTriggered;
-
-function updatePlayhead() {
-    if (!isPlaying || !currentAudioFile) return;
-
-    if (loopIsOn) {
-
-        songTime = currentLoopStartTime + studio.currentTime - timeLoopWasTriggered;
-    }
-    else {
-        songTime = whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted;
-    }
-
-    const songDuration = currentAudioFile.duration;
-    playhead.setAttribute('data-songtime', songTime.toFixed(2));
-    playheadPosition = songTime * pixelsPerSecond;
-
-
-    if (songTime >= currentAudioFile.duration) { // Force the playhead to move to the end //
-        // Use the globally stored variable that matches canvas.width
-        playhead.style.transform = `translateX(${totalCanvasWidth}px)`;
-        // Stop your 60fps loop
-        updatePlayheadID = cancelAnimationFrame(updatePlayhead);
-        return;
-    }
-    playhead.style.transform = `translateX(${playheadPosition}px)`;
-
-
-
-    // Also update your time display here (using the logic from before)
-    const remainingTime = songDuration - songTime;
-    // Cap remaining time at 0 visually to avoid offsets
-    remainingTimeDisplay.textContent = remainingTime.toFixed(2);
-
-    if (loopIsOn && (songTime >= Number((currentLoopStartTime + currentLoopDuration).toFixed(6)))) { // Greater  than loop Duration //
-        console.log('TIME TO LOOP ... GO BACK!!!');
-        playhead.style.transform = `translateX(${currentLoopStartTime * pixelsPerSecond}px)`;
-        timeLoopWasTriggered = studio.currentTime;
-    }
-    // Request the next animation frame
-    updatePlayheadID = requestAnimationFrame(updatePlayhead);
-
-}
+let insideTheLoop = false;
 
 // *** MAIN *** //
 
-// // --- The Core UI Logic (playPauseBtn event Handler) --- //
-function playOrPause() {
-    // Ensure the context is running with user interaction
-    if (studio.state !== 'running') {
-        studio.resume();
-    }
+function updatePlayhead() {
+    songTime = whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted; // Linear //
 
-    if (!currentAudioFile) {
-        console.log('No audio data loaded.');
+    if (songTime >= currentAudioFile.duration) {
+        console.log('Playhead ended because Audio Ended');
         return;
     }
-
-    // --- PAUSE Logic ---
-    if (isPlaying) {
-        console.log('You Pressed PAUSE');
-        console.log('PAUSING at Context Time:', studio.currentTime.toFixed(2));
-        if (loopIsOn) {
-            console.log('You paused the player while loop was active');
-            webAudioPlayer.loop = false;
-            webAudioPlayer.loopStart = 0;
-            webAudioPlayer.loopEnd = 0;
-            webAudioPlayer.stop();
-            isPlaying = false;
-            webAudioPlayer = null;
-            return;
-
+    if (loopIsOn) { // ...
+        if(songTime >= currentLoopStartTime) {
+            console.log('Entered the loop');
         }
-
-        if (webAudioPlayer) {
-            seekingOrPausing = true; // Set flag BEFORE stopping
-            // webAudioPlayer.stop();
-            whenPlayerWasPaused = whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted; // Formula
-            console.log({ whenPlayerWasPaused });
-
-            // Calculate and accumulate the elapsed time
-            pausedAt += studio.currentTime - whenPlayerWasStarted;
-            // console.log({ pausedAt }); // ...
-            remainingTime = currentAudioFile.duration - pausedAt;
-            console.log({ remainingTime });
-            webAudioPlayer.stop();
-            isPlaying = false;
-            webAudioPlayer = null;
-            return;
-
+        if(songTime >= currentLoopStartTime && songTime <= currentLoopEndTime) {
+            insideTheLoop = true;
+            // console.log('In the Loop');
         }
-
+        if (songTime >= currentLoopStartTime + currentLoopDuration) {
+            console.log('***--- END OF LOOP ---***');
+            insideTheLoop = false;
+            playhead.style.transform = `translateX(${currentLoopStartTime * pixelsPerSecond}px)`;
+            whenPlayerWasStarted = studio.currentTime;
+            whenPlayerWasPaused = currentLoopStartTime;
+            // return; // ...
+        }
     }
-
-    // --- START/RESUME Logic ---
-    console.log('You Pressed PLAY');
-    messageDisplay.textContent = '';
-    if (loopIsOn) {
-        console.log('Player started while loop was active');
-        console.log('STARTING FROM SONG TIME: ', whenPlayerWasPaused);
-        // console.log('Song Time: ', songTime);
-        whenPlayerWasStarted = studio.currentTime;
-        console.log('Calculated time in song to start: ', whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted);
-        console.log({ whenPlayerWasStarted });
-
-        // Create a fresh source node
-        // webAudioPlayer = null;
-        createWebAudioPlayer(currentAudioFile);
-        webAudioPlayer.loop = true;
-        webAudioPlayer.loopStart = currentLoopStartTime;
-        webAudioPlayer.loopEnd = currentLoopEndTime;
-        play(0, whenPlayerWasPaused); // Start the new node with the correct offset
-    } else {
-        console.log('STARTING FROM SONG TIME: ', whenPlayerWasPaused);
-        // console.log('Song Time: ', songTime);
-        whenPlayerWasStarted = studio.currentTime;
-        console.log('Calculated time in song to start: ', whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted);
-        console.log({ whenPlayerWasStarted });
-
-        // Create a fresh source node
-        webAudioPlayer = null;
-        createWebAudioPlayer(currentAudioFile);
-        play(0, whenPlayerWasPaused); // Start the new node with the correct offset
-    }
-
-    console.log('STARTING ON CONTEXT TIME: ', studio.currentTime);
-    isPlaying = true;
-    console.log('Song Time: ', songTime);
-
-    // Start the rAF loop when starting/resuming
-    if (!updatePlayheadID) {
-        // Use requestAnimationFrame to start the loop
-        updatePlayheadID = requestAnimationFrame(updatePlayhead); // ... turn on again ... //
-    }
-    // UI: Update button icon to 'Pause' here
-    updatePlayheadID = requestAnimationFrame(updatePlayhead); // ... turn on again ... // ...
+    playheadPosition = songTime * pixelsPerSecond;
+    playhead.style.transform = `translateX(${playheadPosition}px)`;
+    updatePlayheadID = requestAnimationFrame(updatePlayhead);
 }
 
+// // --- The Core UI Logic (playPauseBtn event Handler) --- //
+// function playOrPause() {
+//     // Ensure the context is running with user interaction
+//     if (studio.state !== 'running') {
+//         studio.resume();
+//     }
+
+//     if (!currentAudioFile) {
+//         console.log('No audio data loaded.');
+//         return;
+//     }
+
+//     // --- PAUSE Logic ---
+//     if (isPlaying) {
+//         console.log('You Pressed PAUSE');
+//         console.log('PAUSING at Context Time:', studio.currentTime.toFixed(2));
+//         if (loopIsOn) {
+//             console.log('You paused the player while loop was active');
+//             webAudioPlayer.loop = false;
+//             webAudioPlayer.loopStart = 0;
+//             webAudioPlayer.loopEnd = 0;
+//             webAudioPlayer.stop();
+//             isPlaying = false;
+//             webAudioPlayer = null;
+//             return;
+
+//         }
+
+//         if (webAudioPlayer) {
+//             seekingOrPausing = true; // Set flag BEFORE stopping
+//             // webAudioPlayer.stop();
+//             whenPlayerWasPaused = whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted; // Formula
+//             console.log({ whenPlayerWasPaused });
+
+//             // Calculate and accumulate the elapsed time
+//             pausedAt += studio.currentTime - whenPlayerWasStarted;
+//             // console.log({ pausedAt }); // ...
+//             remainingTime = currentAudioFile.duration - pausedAt;
+//             console.log({ remainingTime });
+//             webAudioPlayer.stop();
+//             isPlaying = false;
+//             webAudioPlayer = null;
+//             return;
+
+//         }
+//         cancelAnimationFrame(updatePlayhead); // ...
+//         updatePlayheadID = null;
+
+//     }
+
+//     // --- START/RESUME Logic ---
+//     console.log('You Pressed PLAY');
+//     messageDisplay.textContent = '';
+//     if (loopIsOn) {
+//         console.log('Player started while loop was active');
+//         console.log('STARTING FROM SONG TIME: ', whenPlayerWasPaused);
+//         // console.log('Song Time: ', songTime);
+//         whenPlayerWasStarted = studio.currentTime;
+//         console.log('Calculated time in song to start: ', whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted);
+//         console.log({ whenPlayerWasStarted });
+
+//         // Create a fresh source node
+//         // webAudioPlayer = null;
+//         createWebAudioPlayer(currentAudioFile);
+//         webAudioPlayer.loop = true;
+//         webAudioPlayer.loopStart = currentLoopStartTime;
+//         webAudioPlayer.loopEnd = currentLoopEndTime;
+//         play(0, whenPlayerWasPaused); // Start the new node with the correct offset
+//     } else {
+//         console.log('STARTING FROM SONG TIME: ', whenPlayerWasPaused);
+//         // console.log('Song Time: ', songTime);
+//         whenPlayerWasStarted = studio.currentTime;
+//         console.log('Calculated time in song to start: ', whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted);
+//         console.log({ whenPlayerWasStarted });
+
+//         // Create a fresh source node
+//         webAudioPlayer = null;
+//         createWebAudioPlayer(currentAudioFile);
+//         play(0, whenPlayerWasPaused); // Start the new node with the correct offset
+//     }
+
+//     console.log('STARTING ON CONTEXT TIME: ', studio.currentTime);
+//     isPlaying = true;
+//     console.log('Song Time: ', songTime);
+
+//     // Start the rAF loop when starting/resuming
+//     if (!updatePlayheadID) {
+//         // Use requestAnimationFrame to start the loop
+//         updatePlayheadID = requestAnimationFrame(updatePlayhead); // ... turn on again ... //
+//     }
+//     // UI: Update button icon to 'Pause' here
+//     // updatePlayheadID = requestAnimationFrame(updatePlayhead); // ... turn on again ... // ...
+// }
+
 // stopBtn event Hanler //
+
+function playOrPause() {
+    if (isAudioPlaying) {
+        console.log('***--- PAUSE ---***');
+        webAudioPlayer.stop();
+        webAudioPlayer = null;
+        isAudioPlaying = false;
+        cancelAnimationFrame(updatePlayheadID);
+        updatePlayheadID = null;
+        whenPlayerWasPaused = whenPlayerWasPaused + studio.currentTime - whenPlayerWasStarted; // Formula
+        return;
+    } else { // if is not audio playing
+        console.log('***--- PLAY ---***');
+        if (loopIsOn) {
+            console.log('***--- LOOP ON ---***');
+            // songTime = currentLoopStartTime + studio.currentTime - timeLoopWasTriggered; // Cyclical // momentary
+            console.log({ songTime });
+
+            if (webAudioPlayer) { // for first time only
+                // whenPlayerWasStarted = studio.currentTime;
+
+                currentLoopStartTime = loop.offsetLeft / pixelsPerSecond;
+                currentLoopEndTime = currentLoopStartTime + (loop.offsetWidth / pixelsPerSecond);
+                currentLoopDuration = currentLoopEndTime - currentLoopStartTime;
+
+                whenPlayerWasPaused = currentLoopStartTime;
+                whenPlayerWasStarted = studio.currentTime;
+
+                webAudioPlayer.loop = true;
+                webAudioPlayer.loopStart = currentLoopStartTime;
+                webAudioPlayer.loopEnd = currentLoopEndTime;
+
+                webAudioPlayer.start(0, whenPlayerWasPaused);
+                isAudioPlaying = true;
+                updatePlayheadID = requestAnimationFrame(updatePlayhead);
+            } else { //for any other time than first
+                createWebAudioPlayer();
+                // whenPlayerWasStarted = studio.currentTime;
+
+                currentLoopStartTime = loop.offsetLeft / pixelsPerSecond;
+                currentLoopEndTime = currentLoopStartTime + (loop.offsetWidth / pixelsPerSecond);
+                currentLoopDuration = currentLoopEndTime - currentLoopStartTime;
+
+                whenPlayerWasPaused = currentLoopStartTime;
+                whenPlayerWasStarted = studio.currentTime;
+
+                webAudioPlayer.loop = true;
+                webAudioPlayer.loopStart = currentLoopStartTime;
+                webAudioPlayer.loopEnd = currentLoopEndTime;
+
+                webAudioPlayer.start(0, whenPlayerWasPaused); // ...
+                isAudioPlaying = true;
+                updatePlayheadID = requestAnimationFrame(updatePlayhead);
+            }
+        } else { // if loop is Off
+            console.log('***--- LOOP OFF ---***');
+            if (webAudioPlayer) { // for first time only
+                whenPlayerWasStarted = studio.currentTime;
+                webAudioPlayer.start(0, whenPlayerWasPaused);
+                isAudioPlaying = true;
+                updatePlayheadID = requestAnimationFrame(updatePlayhead);
+            } else { //for any other time than first
+                createWebAudioPlayer();
+
+                // webAudioPlayer.loop = false;
+                // webAudioPlayer.loopStart = 0;
+                // webAudioPlayer.loopEnd = 0;
+
+                whenPlayerWasStarted = studio.currentTime;
+                webAudioPlayer.start(0, whenPlayerWasPaused); // ...
+                isAudioPlaying = true;
+                updatePlayheadID = requestAnimationFrame(updatePlayhead);
+            }
+        }
+    }
+}
+
 function stopAndReturn() {
-    if (!isPlaying) {
+    if (!isAudioPlaying) { // from paused
         playBtnWasLastClickedOnTime = 0;
         whenPlayerWasStarted = 0;
         pausedAt = 0;
@@ -550,12 +617,13 @@ function stopAndReturn() {
         return;
     } // TODO: update the remaining time //
     webAudioPlayer.stop();
+    webAudioPlayer = null;
     seekingOrPausing = true;
     playBtnWasLastClickedOnTime = 0;
     whenPlayerWasStarted = 0;
     pausedAt = 0;
     whenPlayerWasPaused = 0;
-    isPlaying = false;
+    isAudioPlaying = false;
     updatePlayheadID = cancelAnimationFrame(updatePlayhead);
     playhead.style.transform = 'translateX(0px)';
     // scrollToPlayheadBtn.click(); //
@@ -564,6 +632,7 @@ function stopAndReturn() {
         top: 0
     });
     playhead.setAttribute('data-songtime', whenPlayerWasPaused.toFixed(2));
+    // createWebAudioPlayer();
 }
 
 function play(startTime, offset) {
@@ -602,41 +671,30 @@ canvas.addEventListener('click', function (e) {
     playhead.style.transform = `translateX(${clickX}px)`;
 
     // 3. Stop the current playback if running
-    if (isPlaying && webAudioPlayer) {
+    if (isAudioPlaying && webAudioPlayer) {
         // Set the flag *before* stopping so onended doesn't reset pausedAt
         seekingOrPausing = true;
         webAudioPlayer.stop(); // Forcing the user to press play again //
+        webAudioPlayer = null;
         // playhead.setAttribute('data-songtime', seekTime);
     }
     // 4. Update our tracking variables to the new seek position
     pausedAt = seekTime;
     whenPlayerWasPaused = seekTime; // Global is Set to ne read on next play //
-    isPlaying = false; // Set to false so the next block of code in handleClick runs
+    isAudioPlaying = false; // Set to false so the next block of code in handleClick runs
     playhead.setAttribute('data-songtime', seekTime);
+    cancelAnimationFrame(updatePlayheadID);
+    updatePlayheadID = null;
+    createWebAudioPlayer();
 
 });
 
-loopOnOffBtn.addEventListener('click', function () {
-    console.log('--- *** Loop ON / OFF Button Clicked *** ---');
-    if (!isPlaying) {
-        console.log('Player is paused or has not started yet.Cannot loop while paused');
-
-        // messageDisplay.textContent = 'Player is paused or has not started yet. Cannot interact with the loop while paused.';
-        // return;
-    }
-    if (!loopIsOn) {
+loopOnOffBtn.addEventListener('click', function() {
+    if(!loopIsOn) {
         loopIsOn = true;
-        console.log({ loopIsOn });
+
         loop.classList.add('active');
-
-        currentLoopStartTime = loop.offsetLeft / pixelsPerSecond;
-        currentLoopEndTime = currentLoopStartTime + (loop.offsetWidth / pixelsPerSecond);
-        currentLoopDuration = currentLoopEndTime - currentLoopStartTime;
-
-        console.log({ currentLoopStartTime });
-        console.log({ currentLoopEndTime });
-        console.log({ currentLoopDuration });
-
+        this.classList.add('active');
 
         loopOverlay = document.createElement('div');
         loopOverlay.className = 'loop-overlay';
@@ -644,64 +702,33 @@ loopOnOffBtn.addEventListener('click', function () {
         loopOverlay.style.width = loop.clientWidth + 'px';
         waveform.appendChild(loopOverlay);
 
-        seekingOrPausing = true;
-        if (!webAudioPlayer || !isPlaying) { // ... //
-            console.log('No webAudioPlayer');
-            createWebAudioPlayer();
+        currentLoopStartTime = loop.offsetLeft / pixelsPerSecond;
+        currentLoopEndTime = currentLoopStartTime + (loop.offsetWidth / pixelsPerSecond);
+        currentLoopDuration = currentLoopEndTime - currentLoopStartTime;
+
+        if(webAudioPlayer) {
+
             webAudioPlayer.loop = true;
             webAudioPlayer.loopStart = currentLoopStartTime;
             webAudioPlayer.loopEnd = currentLoopEndTime;
-
-            whenPlayerWasPaused = currentLoopStartTime; // ... //
-            webAudioPlayer.start(0, currentLoopStartTime);
-            isPlaying = true;
-            playhead.style.transform = `translateX(${currentLoopStartTime * pixelsPerSecond}px)`; // ... //
-
-
-            timeLoopWasTriggered = studio.currentTime;
-            updatePlayheadID = requestAnimationFrame(updatePlayhead);
-            return;
         }
-        webAudioPlayer.stop(); // Forcing to restart //
-        isPlaying = false; // ...
-        console.log({ isPlaying });
-        console.log({ seekingOrPausing });
-        cancelAnimationFrame(updatePlayheadID);
-        updatePlayheadID = null;
-        createWebAudioPlayer();
-        webAudioPlayer.loop = true;
-        webAudioPlayer.loopStart = currentLoopStartTime;
-        webAudioPlayer.loopEnd = currentLoopEndTime;
 
-        whenPlayerWasPaused = currentLoopStartTime; // ... //
-        webAudioPlayer.start(0, currentLoopStartTime);
-        isPlaying = true;
-        playhead.style.transform = `translateX(${currentLoopStartTime * pixelsPerSecond}px)`; // ... //
-
-
-        timeLoopWasTriggered = studio.currentTime;
-        updatePlayheadID = requestAnimationFrame(updatePlayhead);
-
-    } else {
+    } else { // if loop is off
         loopIsOn = false;
-        console.log({ loopIsOn });
+
         loop.classList.remove('active');
+        this.classList.remove('active');
+
         loopOverlay.remove();
         loopOverlay = null;
-        if (!webAudioPlayer) {
-            console.log('No webAudioPLayer');
-            return;
-        }
-        webAudioPlayer.loop = false;
-        webAudioPlayer.loopStart = 0;
-        webAudioPlayer.loopEnd = 0;
 
-        isPlaying = true; // ...
-        seekingOrPausing = false;
-        console.log({ isPlaying });
-        console.log({ seekingOrPausing });
-        whenPlayerWasPaused = songTime;
-        whenPlayerWasStarted = studio.currentTime; // ...
+        if(webAudioPlayer) {
+
+            webAudioPlayer.loop = false;
+            webAudioPlayer.loopStart = 0;
+            webAudioPlayer.loopEnd = 0;
+        }
+        
     }
 });
 
@@ -761,11 +788,16 @@ function setLoopStart(e) {
     e.stopPropagation();
     loop.style.left = (e.pageX - initialMousePositionRelToLoopLeft) + 'px';
     loop.style.width = initialLoopWidth + (initialLoopLeftPosition - (e.pageX)) + initialMousePositionRelToLoopLeft + 'px';
+    if (loopOverlay) {
+        loopOverlay.style.left = (e.pageX - initialMousePositionRelToLoopLeft) + 'px';
+        loopOverlay.style.width = initialLoopWidth + (initialLoopLeftPosition - (e.pageX)) + initialMousePositionRelToLoopLeft + 'px';
+    }
 }
 
 leftHandler.addEventListener('pointerup', function (e) {
     e.stopPropagation();
     leftHandler.removeEventListener('pointermove', setLoopStart);
+    // currentLoopStartTime = loop.offsetLeft / pixelsPerSecond; // ... //
 });
 
 rightHandler.addEventListener('pointerdown', function (e) {
