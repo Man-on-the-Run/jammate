@@ -1,0 +1,1 @@
+jammate is a DAW like, web app geared towards musicians, that lets the user upload an audio file and then create seamless accurate loops of audio so you can transcribe music with ease or play along with the looping audio for practice.
