@@ -236,6 +236,8 @@ function createTimeMarkers(audioDuration) { // in seconds //
     timelineHandler.style.width = timeline.getBoundingClientRect().width + 'px'; //
     moveLoopHandler.max = audio.getBoundingClientRect().width;
     moveLoopHandler.style.width = timeline.getBoundingClientRect().width + 'px'; //
+    // bookmarksBar.style.width = timeline.getBoundingClientRect().width + 'px'; // ...
+    bookmarksBar.style.width = time.getBoundingClientRect().width + 'px'; // ...
     // drawParams = setupHighDPICanvas(canvas.getBoundingClientRect().width, canvas.getBoundingClientRect().height);
     // console.trace({ drawParams });
     // drawWaveform()
@@ -409,9 +411,14 @@ function updatePlayhead() {
 
     if (songTime >= currentAudioFile.duration) {
         console.log('Playhead ended because Audio Ended');
+        // Force the elements to the right time //
+        playhead.setAttribute('data-songtime', currentAudioFile.duration.toFixed(2));
+        remainingTimeDisplay.textContent = '0.00';
         return;
     }
     if (loopIsOn) { // ...
+        console.log({currentLoopStartTime});
+        currentLoopDuration = currentLoopEndTime - currentLoopStartTime;
         if(songTime >= currentLoopStartTime) {
             console.log('Entered the loop');
         }
@@ -431,6 +438,12 @@ function updatePlayhead() {
     playheadPosition = songTime * pixelsPerSecond;
     playhead.style.transform = `translateX(${playheadPosition}px)`;
     updatePlayheadID = requestAnimationFrame(updatePlayhead);
+
+    // calculate remaining time
+    playhead.setAttribute('data-songtime', songTime.toFixed(2));
+
+    const remainingTime = currentAudioFile.duration - songTime;
+    remainingTimeDisplay.textContent = remainingTime.toFixed(2);
 }
 
 // // --- The Core UI Logic (playPauseBtn event Handler) --- //
@@ -614,6 +627,7 @@ function stopAndReturn() {
         playhead.style.transform = 'translateX(0px)';
         scrollToPlayheadBtn.click(); //
         playhead.setAttribute('data-songtime', whenPlayerWasPaused.toFixed(2));
+        remainingTimeDisplay.textContent = currentAudioFile.duration.toFixed(2);
         return;
     } // TODO: update the remaining time //
     webAudioPlayer.stop();
@@ -624,7 +638,7 @@ function stopAndReturn() {
     pausedAt = 0;
     whenPlayerWasPaused = 0;
     isAudioPlaying = false;
-    updatePlayheadID = cancelAnimationFrame(updatePlayhead);
+    cancelAnimationFrame(updatePlayheadID);
     playhead.style.transform = 'translateX(0px)';
     // scrollToPlayheadBtn.click(); //
     waveContainer.scrollTo({
@@ -633,6 +647,7 @@ function stopAndReturn() {
     });
     playhead.setAttribute('data-songtime', whenPlayerWasPaused.toFixed(2));
     // createWebAudioPlayer();
+    remainingTimeDisplay.textContent = currentAudioFile.duration.toFixed(2);
 }
 
 function play(startTime, offset) {
@@ -706,11 +721,25 @@ loopOnOffBtn.addEventListener('click', function() {
         currentLoopEndTime = currentLoopStartTime + (loop.offsetWidth / pixelsPerSecond);
         currentLoopDuration = currentLoopEndTime - currentLoopStartTime;
 
-        if(webAudioPlayer) {
+        if(webAudioPlayer && isAudioPlaying) {
+            // new code //
+            webAudioPlayer.stop();
+            webAudioPlayer = null;
+            cancelAnimationFrame(updatePlayheadID);
+            createWebAudioPlayer();
 
             webAudioPlayer.loop = true;
             webAudioPlayer.loopStart = currentLoopStartTime;
             webAudioPlayer.loopEnd = currentLoopEndTime;
+            // new code //
+            playhead.style.transform = `translateX(${currentLoopStartTime * pixelsPerSecond}px)`;
+            playhead.setAttribute('data-songtime', currentLoopStartTime.toFixed(2));
+            webAudioPlayer.start(0, currentLoopStartTime);
+            console.log({currentLoopStartTime});
+            whenPlayerWasPaused = currentLoopStartTime;
+            whenPlayerWasStarted = studio.currentTime;
+            updatePlayheadID = requestAnimationFrame(updatePlayhead);
+
         }
 
     } else { // if loop is off
@@ -798,6 +827,11 @@ leftHandler.addEventListener('pointerup', function (e) {
     e.stopPropagation();
     leftHandler.removeEventListener('pointermove', setLoopStart);
     // currentLoopStartTime = loop.offsetLeft / pixelsPerSecond; // ... //
+    //if(loopOverlay) {} //
+    currentLoopStartTime = loop.offsetLeft / pixelsPerSecond; // ...
+    if(webAudioPlayer && webAudioPlayer.loop) {
+        webAudioPlayer.loopStart = currentLoopStartTime;
+    }
 });
 
 rightHandler.addEventListener('pointerdown', function (e) {
@@ -815,11 +849,19 @@ rightHandler.addEventListener('pointerdown', function (e) {
 function setLoopEnd(e) {
     e.stopPropagation();
     loop.style.width = (e.pageX - initialLoopLeftPosition - initialMousePositionRelToLoopRight) + 'px';
+    if(loopOverlay) {
+        loopOverlay.style.width = (e.pageX - initialLoopLeftPosition - initialMousePositionRelToLoopRight) + 'px';
+    }
 }
 
 rightHandler.addEventListener('pointerup', function (e) {
     e.stopPropagation();
     rightHandler.removeEventListener('pointermove', setLoopEnd);
+    currentLoopEndTime = (loop.offsetLeft + loop.offsetWidth) / pixelsPerSecond; // ...
+    console.log(currentLoopEndTime);
+    if(webAudioPlayer && webAudioPlayer.loop) {
+        webAudioPlayer.loopEnd = currentLoopEndTime;
+    }
 });
 
 middleHandler.addEventListener('pointerdown', function (e) {
@@ -848,15 +890,33 @@ function moveLoop(e) {
     }
 
     moveLoopHandler.value = loop.getBoundingClientRect().left + timeline.scrollLeft; // √ //
+    if(loopOverlay) {
+        loopOverlay.style.left = ((e.pageX)/** + timeline.scrollLeft */ - initialMousePositionRelToLoopLeft) + 'px'; // √
+    }
 }
 
 middleHandler.addEventListener('pointerup', function (e) {
     e.stopPropagation();
     middleHandler.removeEventListener('pointermove', moveLoop);
+    currentLoopStartTime = loop.offsetLeft / pixelsPerSecond; // ...
+    currentLoopEndTime = (loop.offsetLeft + loop.offsetWidth) / pixelsPerSecond;
+    if(webAudioPlayer && webAudioPlayer.loop) {
+        webAudioPlayer.loopStart = currentLoopStartTime;
+        webAudioPlayer.loopEnd = currentLoopEndTime;
+    }
 });
 
 audio.addEventListener('dblclick', function (e) {
     loop.style.left = e.pageX - audioPosition + timeline.scrollLeft - (loop.getBoundingClientRect().width / 2) + 'px';
+    if(loopOverlay) {
+        loopOverlay.style.left = e.pageX - audioPosition + timeline.scrollLeft - (loop.getBoundingClientRect().width / 2) + 'px';
+    }
+    currentLoopStartTime = loop.offsetLeft / pixelsPerSecond; // ...
+    currentLoopEndTime = (loop.offsetLeft + loop.offsetWidth) / pixelsPerSecond;
+    if(webAudioPlayer && webAudioPlayer.loop) {
+        webAudioPlayer.loopStart = currentLoopStartTime;
+        webAudioPlayer.loopEnd = currentLoopEndTime;
+    }
 });
 
 //
